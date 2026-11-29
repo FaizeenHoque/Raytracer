@@ -1,84 +1,114 @@
 # Raytracer
 
-Raytracer is a small GPU path tracer and scene editor written as a learning project. It renders the scene in real time, progressively reduces noise while the camera is still, and provides an ImGui editor for building and adjusting scenes.
+so basically, this is a GPU path tracer and scene editor i built as a learning project. it renders scenes in real time and uses progressive sampling to gradually clean up the image while the camera stays still. there's also an ImGui editor where you can create objects, mess around with materials, and adjust pretty much everything in the scene.
 
-## What is raytracing?
+## what is raytracing?
 
-Raytracing is a way of rendering images by following rays of light. Instead of drawing only the visible surfaces of an object, it asks what a ray from the camera hits, how that surface reflects or scatters light, and where the next ray goes. Repeating that process creates shadows, reflections, soft lighting, and depth of field that feel more natural.
+raytracing is basically a way of rendering images by simulating how light behaves.
 
-## How raytracing works
+instead of just drawing the surfaces that the camera can see, we shoot rays into the scene and figure out what happens when they hit something. does the light bounce off? does it scatter in another direction? does the object emit light itself?
 
-For every pixel, the renderer sends one or more rays from the camera into the scene. A ray can hit a sphere or a triangle. When it hits something, the material decides whether the ray scatters like a matte surface or reflects like a smooth one. Emissive surfaces add light to the result. The ray then continues for a limited number of bounces.
+by repeating this process, we can simulate things like reflections, shadows, lighting, and depth of field.
 
-The shader uses random samples to make the lighting look less artificial. A single frame is noisy, so the renderer keeps an accumulation buffer and averages new frames with earlier ones. Leave the camera still for a moment and the image becomes cleaner. Moving the camera resets that accumulation.
+## how does it work?
 
-## How this raytracer works
+for every pixel on the screen, the renderer shoots one or more rays from the camera into the scene. these rays can hit objects like spheres and triangles.
 
-The application draws a full-screen quad with OpenGL. The fragment shader does the path tracing work on the GPU. Spheres and triangles are uploaded to the shader through uniform buffers, while cubes and quads are converted into triangles. The default scene uses a procedural sky, ground, and sun; emissive materials can also be used as light sources.
+when a ray hits something, the material determines what happens next. a rough surface scatters the ray in different directions, while a smooth surface reflects it. emissive materials can also act as light sources.
 
-The scene starts empty and can be edited directly in the application. The editor has a Scene preview, a Hierarchy for selecting and deleting objects, and a Properties panel for editing transforms and materials.
+the ray keeps bouncing around until it reaches the maximum number of bounces or stops contributing to the result.
 
-## Editor features
+since we're using random samples to calculate lighting, a single frame can look pretty noisy. to fix that, the renderer keeps an accumulation buffer and averages samples from previous frames with new ones. basically, the longer you leave the camera still, the cleaner the image gets.
 
-- Create spheres, cubes, and quads from the Hierarchy context menu.
-- Edit object names, transforms, colours, emission, smoothness, and specular probability.
-- Adjust raytracing settings such as maximum bounces, rays per pixel, and accumulation.
-- Adjust camera field of view, clipping planes, orientation, focus distance, divergence, and defocus.
-- Render a fixed number of samples, cancel a render, and capture the current result as a PNG.
-- Save and open project files. Projects are written to `~/Downloads/project.json`; captured images are written to `~/Downloads`.
+moving the camera resets the accumulation because we don't want samples from an old camera position affecting the new view.
 
-## What this raytracer is written with
+## how this raytracer is built
 
-The program is written in C++17. OpenGL 3.3 is used to display the result and run the GLSL shaders. GLFW creates the window and handles input, Dear ImGui provides the editor UI, GLAD loads OpenGL functions, and GLM provides vector and matrix math. GLFW and GLM are fetched by CMake; Dear ImGui and the project sources are included in the repository.
+the application uses OpenGL to draw a fullscreen quad, but the actual path tracing happens inside a GLSL fragment shader running on the GPU.
 
-## How to install
+spheres and triangles are passed to the shader through uniform buffers. cubes and quads are converted into triangles before being sent over.
 
-You need CMake 3.20 or newer, a C++17 compiler, Python 3 with the `glad` package, and the development files for OpenGL and X11 on Linux. On Debian or Ubuntu, install the required system packages with:
+the default scene has a procedural sky, ground, and sun. you can also create your own light sources using emissive materials.
+
+the editor starts with an empty scene, so you can build everything yourself. there's a Scene panel for the render preview, a Hierarchy panel for managing objects, and a Properties panel where you can edit their transforms and materials.
+
+## features
+
+you can create spheres, cubes, and quads directly from the editor and change pretty much everything about them, including their position, rotation, scale, colour, emission, smoothness, and specular probability.
+
+you can also tweak the raytracing settings, such as maximum bounces, rays per pixel, and accumulation. the camera has its own set of settings too, including field of view, clipping planes, orientation, focus distance, divergence, and defocus.
+
+there's also a render panel where you can set a target sample count, start a progressive render, and cancel it whenever you want. once you're happy with the result, you can capture it as a PNG.
+
+projects can be saved and loaded as well. project files are saved to `~/Downloads/project.json`, while captured images go into `~/Downloads`.
+
+## tech stack
+
+the whole thing is written in C++17. OpenGL 3.3 handles rendering, GLFW handles the window and input, Dear ImGui is used for the editor interface, GLAD loads OpenGL functions, and GLM handles all the vector and matrix maths.
+
+CMake takes care of the build process. GLFW and GLM are fetched automatically, while Dear ImGui and the project source files are included in the repository.
+
+## installation
+
+you'll need CMake 3.20 or newer, a C++17 compiler, Python 3 with the `glad` package, and the OpenGL and X11 development libraries on Linux.
+
+on Debian or Ubuntu, install the dependencies using:
 
 ```bash
 sudo apt install build-essential cmake python3 python3-pip libgl1-mesa-dev xorg-dev
 python3 -m pip install glad
 ```
 
-Then configure and build the project from its root directory:
+then build the project:
 
 ```bash
 cmake -S . -B build
 cmake --build build
 ```
 
-## How to run
+## running
 
-Run the program from the build directory. This matters because the program loads the shaders from `../shaders`.
+run the application from inside the build directory. this is important because the program loads its shaders from `../shaders`.
 
 ```bash
 cd build
 ./raytracer
 ```
 
-To fly the camera, hold the right mouse button over the Scene panel. Move with `W`, `A`, `S`, and `D`; use `E` or `Space` to move up and `Q` or left `Ctrl` to move down. Press `R` to reset the camera. Camera movement resets the accumulation buffer.
+to move around the scene, hold the right mouse button while hovering over the Scene panel. use `W`, `A`, `S`, and `D` to move around, `E` or `Space` to move up, and `Q` or `Left Ctrl` to move down. press `R` to reset the camera.
 
-## Editing and rendering
+moving the camera resets the accumulation buffer.
 
-Right-click an empty area of the Hierarchy and choose **Create Object** to add a sphere, cube, or quad. Select an object to edit it in Properties. Changes to the scene and camera automatically reset progressive accumulation.
+## editing and rendering
 
-Use the Options menu to change raytracing and camera settings. In the Render panel, set a target sample count and click **Render** for a progressive render. Click **Capture** to save the render as a PNG. **Ctrl+S** and **Ctrl+O** save and open the project file.
+to create something, right-click an empty area in the Hierarchy and select **Create Object**. you can add spheres, cubes, and quads.
 
-For code-driven scene setup, the object and scene types are in `src/objects` and `src/headers/scene.h`. The default runtime setup is in `Scene::Setup()` in `src/scene.cpp`.
+select an object to edit its properties. any changes to the scene or camera automatically reset the accumulation, so the renderer starts working on the updated scene.
 
-## Screenshots
+the Options menu contains the raytracing and camera settings. for a final render, go to the Render panel, set your target sample count, and hit **Render**. you can cancel it whenever you want, and **Capture** saves the current result as a PNG.
+
+if you want to mess with the code and create scenes programmatically, the object and scene definitions are in `src/objects` and `src/headers/scene.h`. the default scene is set up inside `Scene::Setup()` in `src/scene.cpp`.
+
+## screenshots
 
 ![Reflective Room](assets/screenshots/Reflective_Room.png)
+
 ![Reflective Spheres](assets/screenshots/Reflective_Spheres.png)
+
 ![Focus Blur](assets/screenshots/Focus_Blur.png)
+
 ![Editor Preview](assets/screenshots/EditorPreview.png)
 
-## Credits
+## credits
 
-Built with GLFW, GLAD, and GLM. The project also draws inspiration from the many raytracing tutorials and graphics programming resources shared by the open-source community.
+built using GLFW, GLAD, and GLM.
 
-Special thanks to [Sebastian Lague](https://www.youtube.com/watch?v=Qz0KTGYJtUk&list=PLFt_AvWsXl0dlgwe4JQ0oZuleqOTjmox3) for his excellent raytracing series.
+a lot of what i learned while making this came from graphics programming tutorials and resources shared by the open-source community.
 
-Additional resources:
-- [Ray Tracing in One Weekend](https://raytracing.github.io/)
-- [Casual Shadertoy Path Tracing 1: Basic Camera, Diffuse, Emissive](https://blog.demofox.org/2020/05/25/casual-shadertoy-path-tracing-1-basic-camera-diffuse-emissive/)
+special thanks to [Sebastian Lague](https://www.youtube.com/watch?v=Qz0KTGYJtUk&list=PLFt_AvWsXl0dlgwe4JQ0oZuleqOTjmox3) for his raytracing series. it was a really useful resource for understanding how all of this works.
+
+other resources i found useful:
+
+[Ray Tracing in One Weekend](https://raytracing.github.io/)
+
+[Casual Shadertoy Path Tracing 1: Basic Camera, Diffuse, Emissive](https://blog.demofox.org/2020/05/25/casual-shadertoy-path-tracing-1-basic-camera-diffuse-emissive/)
